@@ -9,26 +9,14 @@ import {
   HelpCircle,
   CheckCircle2,
   AlertCircle,
-  Loader2,
+  Info,
 } from 'lucide-react';
-import { trackEvent } from '../utils/analytics';
 
 interface ContactPageProps {
   onNavigate: (page: PageRoute) => void;
 }
 
-type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error' | 'unconfigured';
-
-function normalizeFormspreeEndpoint(raw: string): string {
-  const value = raw.trim();
-  if (!value) return '';
-  if (/^https?:\/\//i.test(value)) return value;
-  if (value.startsWith('formspree.io/')) return `https://${value}`;
-  if (value.startsWith('/f/')) return `https://formspree.io${value}`;
-  if (value.startsWith('f/')) return `https://formspree.io/${value}`;
-  if (/^[a-zA-Z0-9_-]{6,32}$/.test(value)) return `https://formspree.io/f/${value}`;
-  return value;
-}
+type SubmitStatus = 'idle' | 'success' | 'error';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -40,11 +28,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [emailInvalid, setEmailInvalid] = useState(false);
 
-  const formEndpoint = normalizeFormspreeEndpoint(
-    import.meta.env.VITE_FORMSPREE_ENDPOINT || ''
-  );
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage('');
     setEmailInvalid(false);
@@ -55,70 +39,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
 
     if (!trimmedName || !trimmedEmail || !trimmedMessage) {
       setStatus('error');
-      setErrorMessage('Please fill in your name, email address, and message before sending.');
+      setErrorMessage('Please fill in all fields using sample details to preview the demo confirmation.');
       return;
     }
 
     if (!EMAIL_REGEX.test(trimmedEmail)) {
       setStatus('error');
       setEmailInvalid(true);
-      setErrorMessage('Please enter a valid email address (for example, name@example.com).');
+      setErrorMessage('Please enter a valid sample email format (for example, demo@example.com).');
       return;
     }
 
-    if (!formEndpoint) {
-      setStatus('unconfigured');
-      setErrorMessage(
-        'This contact form is not connected to a form delivery service yet (VITE_FORMSPREE_ENDPOINT is not configured), so your message has not been sent.'
-      );
-      return;
-    }
-
-    setStatus('submitting');
-
-    try {
-      const response = await fetch(formEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          name: trimmedName,
-          email: trimmedEmail,
-          message: trimmedMessage,
-          _subject: `Thrift Trail Adelaide message from ${trimmedName}`,
-        }),
-      });
-
-      if (response.ok) {
-        setStatus('success');
-        setName('');
-        setEmail('');
-        setMessage('');
-        trackEvent('contact_form_sent', 'Contact', 'Formspree submission');
-      } else {
-        let serverError = 'Unable to send your message right now. Please try again later.';
-        try {
-          const data = await response.json();
-          if (data && Array.isArray(data.errors) && data.errors.length > 0) {
-            serverError = data.errors
-              .map((err: { message?: string }) => err.message)
-              .filter(Boolean)
-              .join(' ');
-          }
-        } catch {
-          // ignore JSON parse errors on non-JSON responses
-        }
-        setStatus('error');
-        setErrorMessage(serverError);
-      }
-    } catch {
-      setStatus('error');
-      setErrorMessage(
-        'A network error prevented your message from sending. Please check your connection and try again.'
-      );
-    }
+    // Demo mode only: clear inputs immediately and do not send, store, or share any data.
+    setName('');
+    setEmail('');
+    setMessage('');
+    setStatus('success');
   };
 
   const contactReasons = [
@@ -166,7 +102,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           Contact Thrift Trail Adelaide
         </h1>
         <p className="text-sm sm:text-base text-[#585047] mt-3 leading-relaxed">
-          Have a favourite Adelaide op shop to recommend, noticed outdated store details, or want to share feedback on the project? We&apos;d love to hear from you—send us a quick note below.
+          This page demonstrates how visitors could suggest Adelaide op shops, report outdated store details, or share feedback. Because this is a student prototype, the form runs in demonstration mode only—please do not enter real personal information.
         </p>
       </div>
 
@@ -182,7 +118,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               Ways to get in touch
             </h2>
             <p className="text-xs sm:text-sm text-[#585047] leading-relaxed">
-              Thrift Trail Adelaide is built to make second-hand shopping simpler and more reliable across Adelaide. Feel free to message us anytime to:
+              Thrift Trail Adelaide is designed to make second-hand shopping simpler across Adelaide. This demo contact page illustrates how visitors could reach out to:
             </p>
           </div>
 
@@ -219,15 +155,26 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             </div>
             <div>
               <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#213B24]">
-                Send a Message
+                Send a Message <span className="text-sm font-sans font-medium text-[#7A7167]">(Demo Only)</span>
               </h2>
               <p className="text-xs text-[#585047]">
-                Fill out your details below and we&apos;ll review your note.
+                Preview how the contact form works using sample details only.
               </p>
             </div>
           </div>
 
-          {/* Verified Success Banner — ONLY shown when Formspree returns HTTP OK */}
+          {/* Demo Notice — Do Not Enter Real Personal Information */}
+          <div className="p-4 bg-[#FAF7F2] border border-[#E8DFD5] rounded-lg flex items-start gap-3 text-xs text-[#213B24]">
+            <Info className="w-4.5 h-4.5 text-[#C06443] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold">Demonstration Only — Do Not Enter Real Personal Information</p>
+              <p className="text-[#585047] leading-relaxed">
+                This form is a static prototype demonstration and does not send, store, or share any information. Please do not enter your real name, real email address, or other personal details—use sample text instead.
+              </p>
+            </div>
+          </div>
+
+          {/* Demo Confirmation Banner */}
           {status === 'success' && (
             <div
               role="status"
@@ -235,25 +182,23 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             >
               <CheckCircle2 className="w-5 h-5 text-[#2F5233] shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-semibold">Message sent successfully</p>
+                <p className="font-semibold">Demo confirmation: Form submitted (no data sent)</p>
                 <p className="text-xs text-[#585047] leading-relaxed">
-                  Thank you for reaching out to Thrift Trail Adelaide. Your message has been delivered and we appreciate your contribution.
+                  This is a demonstration preview only. Your sample entry was not sent, stored, or shared anywhere.
                 </p>
               </div>
             </div>
           )}
 
-          {/* Unconfigured or Error Banner */}
-          {(status === 'error' || status === 'unconfigured') && errorMessage && (
+          {/* Validation Error Banner */}
+          {status === 'error' && errorMessage && (
             <div
               role="alert"
               className="p-4 bg-[#FAF7F2] border border-[#C06443]/40 rounded-lg flex items-start gap-3 text-xs sm:text-sm text-[#213B24]"
             >
               <AlertCircle className="w-5 h-5 text-[#C06443] shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-semibold">
-                  {status === 'unconfigured' ? 'Form delivery not connected yet' : 'Message could not be sent'}
-                </p>
+                <p className="font-semibold">Please check the form fields</p>
                 <p className="text-xs text-[#585047] leading-relaxed">{errorMessage}</p>
               </div>
             </div>
@@ -262,32 +207,34 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div className="space-y-1.5">
               <label htmlFor="contact-name" className="block text-xs font-semibold text-[#213B24]">
-                Name <span className="text-[#C06443]">*</span>
+                Sample Name <span className="text-[#C06443]">*</span>
               </label>
               <input
                 id="contact-name"
                 name="name"
                 type="text"
                 required
+                autoComplete="off"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
                   if (status === 'success') setStatus('idle');
                 }}
-                placeholder="Your name"
+                placeholder="e.g. Alex Taylor (do not use your real name)"
                 className="w-full px-3.5 py-2.5 text-sm bg-[#FAF7F2] border border-[#E8DFD5] rounded-md text-[#213B24] placeholder:text-[#7A7167] focus:outline-none focus:ring-2 focus:ring-[#2F5233]/30 focus:border-[#2F5233]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="contact-email" className="block text-xs font-semibold text-[#213B24]">
-                Email <span className="text-[#C06443]">*</span>
+                Sample Email <span className="text-[#C06443]">*</span>
               </label>
               <input
                 id="contact-email"
                 name="email"
                 type="email"
                 required
+                autoComplete="off"
                 aria-invalid={emailInvalid}
                 aria-describedby={emailInvalid ? 'contact-email-error' : undefined}
                 value={email}
@@ -302,7 +249,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
                     setErrorMessage('');
                   }
                 }}
-                placeholder="you@example.com"
+                placeholder="demo@example.com (do not use your real email)"
                 className={`w-full px-3.5 py-2.5 text-sm bg-[#FAF7F2] border rounded-md text-[#213B24] placeholder:text-[#7A7167] focus:outline-none focus:ring-2 ${
                   emailInvalid
                     ? 'border-[#C06443] focus:ring-[#C06443]/30 focus:border-[#C06443]'
@@ -311,14 +258,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
               />
               {emailInvalid && (
                 <p id="contact-email-error" className="text-xs text-[#C06443]">
-                  Please enter a valid email address (for example, name@example.com).
+                  Please enter a valid sample email format (for example, demo@example.com).
                 </p>
               )}
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="contact-message" className="block text-xs font-semibold text-[#213B24]">
-                Message <span className="text-[#C06443]">*</span>
+                Sample Message <span className="text-[#C06443]">*</span>
               </label>
               <textarea
                 id="contact-message"
@@ -330,32 +277,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
                   setMessage(e.target.value);
                   if (status === 'success') setStatus('idle');
                 }}
-                placeholder="Suggest an Adelaide store, report updated hours or prices, share feedback, or ask a question..."
+                placeholder="Enter a sample note for demonstration only (please do not enter real personal information)..."
                 className="w-full px-3.5 py-2.5 text-sm bg-[#FAF7F2] border border-[#E8DFD5] rounded-md text-[#213B24] placeholder:text-[#7A7167] focus:outline-none focus:ring-2 focus:ring-[#2F5233]/30 focus:border-[#2F5233] resize-y"
               />
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <p className="text-[11px] text-[#7A7167]">
-                All fields are required. Your details are only used to reply to your message.
+                Demo mode only: nothing you type here is sent, stored, or shared. Do not enter real personal details.
               </p>
 
               <button
                 type="submit"
-                disabled={status === 'submitting'}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#2F5233] hover:bg-[#213B24] disabled:opacity-60 disabled:cursor-not-allowed transition-colors rounded-md shadow-xs cursor-pointer whitespace-nowrap w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#2F5233] hover:bg-[#213B24] transition-colors rounded-md shadow-xs cursor-pointer whitespace-nowrap w-full sm:w-auto"
               >
-                {status === 'submitting' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Send Message</span>
-                  </>
-                )}
+                <Send className="w-4 h-4" />
+                <span>Submit Demo Message</span>
               </button>
             </div>
           </form>

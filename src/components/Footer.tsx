@@ -172,8 +172,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onFilterStores }) =>
           </div>
         </div>
 
+        {/* Academic Prototype Disclaimer */}
+        <div className="mt-10 p-4 bg-[#FAF7F2] border border-[#E8DFD5] rounded-lg text-xs text-[#213B24] leading-relaxed">
+          This website is a student-created prototype developed for an academic assessment at Flinders University. The business, products and services presented are fictional and are not available for purchase or commercial engagement. This website is intended for educational purposes only.
+        </div>
+
         {/* Store Information & Illustrative Photo Disclosure */}
-        <div className="mt-10 pt-6 border-t border-[#E8DFD5] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-[#7A7167]">
+        <div className="mt-6 pt-6 border-t border-[#E8DFD5] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs text-[#7A7167]">
           <div className="flex items-start gap-2 max-w-3xl">
             <AlertCircle className="w-4 h-4 text-[#C06443] shrink-0 mt-0.5" />
             <p className="text-[11px] leading-relaxed">
